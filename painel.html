@@ -89,7 +89,7 @@
   const AUTORES = { cliente: 'Cliente', atendente: 'Atendente', automatica: 'Mensagem automática' };
   const TIPOS = { imagem: 'Foto', audio: 'Áudio', video: 'Vídeo', documento: 'Documento', figurinha: 'Figurinha', localizacao: 'Localização' };
   const nomeDe = (c) => c.nome || '+' + c.telefone;
-  const previa = (c) => (c.ultima_tipo in TIPOS ? TIPOS[c.ultima_tipo] + (c.ultima ? ': ' : '') : '') + (c.ultima || '');
+  const previa = (c) => (c.ultima_tipo in TIPOS ? TIPOS[c.ultima_tipo] + (c.ultima ? ': ' : '') : '') + (c.ultima || '').replace(TAG_IA, '[IA] ');
 
   // Áudio, foto, vídeo, documento ou localização dentro do balão.
   function anexo(m) {
