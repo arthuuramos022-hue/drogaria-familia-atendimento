@@ -33,7 +33,6 @@
   .topo { display: flex; align-items: center; gap: 10px; padding: 12px 18px; background: var(--cartao); border-bottom: 1px solid var(--borda); flex-wrap: wrap; }
   .topo .nome { font-size: 16px; }
   .topo .tel { color: var(--suave); font-size: 13px; }
-  .voltar { display: none; }
   .mensagens { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 8px; }
   .balao { max-width: min(78%, 560px); padding: 8px 12px; border-radius: 12px; border: 1px solid var(--borda); white-space: pre-wrap; overflow-wrap: anywhere; }
   .balao.cliente { align-self: flex-start; background: var(--cliente); border-top-left-radius: 4px; }
@@ -49,22 +48,18 @@
   form button.sugerir:hover { background: var(--marca-claro); }
   form button:disabled { opacity: .6; cursor: wait; }
   .dica { font-size: 12px; color: var(--suave); padding: 0 18px 10px; background: var(--cartao); }
-  @media (max-width: 760px) {
-    header h1 { font-size: 15px; }
-    .app { grid-template-columns: 1fr; }
-    .app.aberta aside { display: none; }
-    .app:not(.aberta) main { display: none; }
-    form { flex-wrap: wrap; }
-    textarea { flex-basis: 100%; }
-    form button { flex: 1; }
-    .voltar { display: inline-block; border: 0; background: none; font: inherit; color: var(--marca); font-weight: 600; cursor: pointer; padding: 0 6px 0 0; }
-  }
+  .balao img { display: block; max-width: 320px; max-height: 320px; border-radius: 8px; margin-bottom: 4px; }
+  .balao audio { display: block; width: 300px; margin-bottom: 4px; }
+  .balao video { display: block; max-width: 360px; max-height: 320px; border-radius: 8px; margin-bottom: 4px; }
+  .balao a.anexo { display: block; color: var(--marca); font-weight: 600; margin-bottom: 4px; }
+  header .megabrain { font-size: 13px; opacity: .85; white-space: nowrap; }
 </style>
 </head>
 <body>
 <header>
   <h1>Drogaria Família · Atendimento</h1>
   <span class="contador" id="contador" aria-live="polite"></span>
+  <span class="megabrain" id="megabrain" title="Respostas da equipe que a IA usa como exemplo"></span>
 </header>
 <div class="app" id="app">
   <aside aria-label="Conversas"><ul id="lista"></ul></aside>
@@ -73,8 +68,8 @@
 <script>
   const lista = document.getElementById('lista');
   const painel = document.getElementById('conversa');
-  const app = document.getElementById('app');
   let aberta = null;
+  let ultimoId = 0;
   let ultimaLista = '';
   let ultimaConversa = '';
 
@@ -90,7 +85,24 @@
   };
   const seloAguardando = () => el('span', { className: 'selo', textContent: 'Aguardando resposta' });
   const AUTORES = { cliente: 'Cliente', atendente: 'Atendente', automatica: 'Mensagem automática' };
+  const TIPOS = { imagem: 'Foto', audio: 'Áudio', video: 'Vídeo', documento: 'Documento', figurinha: 'Figurinha', localizacao: 'Localização' };
   const nomeDe = (c) => c.nome || '+' + c.telefone;
+  const previa = (c) => (c.ultima_tipo in TIPOS ? TIPOS[c.ultima_tipo] + (c.ultima ? ': ' : '') : '') + (c.ultima || '');
+
+  // Áudio, foto, vídeo, documento ou localização dentro do balão.
+  function anexo(m) {
+    if (!(m.tipo in TIPOS)) return null;
+    if (!m.anexo) return el('em', { textContent: TIPOS[m.tipo] + ' indisponível' });
+    const src = '/api/midias/' + m.anexo;
+    const abrir = (texto, href = src) => el('a', { className: 'anexo', href, target: '_blank', rel: 'noopener', textContent: texto });
+    if (m.tipo === 'imagem' || m.tipo === 'figurinha') {
+      return el('a', { href: src, target: '_blank', rel: 'noopener' }, el('img', { src, alt: TIPOS[m.tipo] + ' enviada pelo cliente', loading: 'lazy' }));
+    }
+    if (m.tipo === 'audio') return el('audio', { src, controls: true, preload: 'metadata' });
+    if (m.tipo === 'video') return el('video', { src, controls: true, preload: 'metadata' });
+    if (m.tipo === 'documento') return abrir('Abrir documento');
+    return abrir('Ver localização no mapa', 'https://www.google.com/maps?q=' + encodeURIComponent(m.anexo));
+  }
 
   async function api(caminho, opcoes) {
     const r = await fetch(caminho, opcoes);
@@ -110,9 +122,14 @@
     lista.replaceChildren(...conversas.map((c) => el('li', {},
       el('button', { className: 'item' + (c.aguardando ? ' aguardando' : ''), onclick: () => abrir(c.telefone), ariaCurrent: String(c.telefone === aberta) },
         el('span', { className: 'linha' }, el('span', { className: 'nome', textContent: nomeDe(c) }), c.aguardando ? seloAguardando() : null, el('span', { className: 'hora', textContent: hora(c.atualizada_em) })),
-        el('span', { className: 'previa', textContent: c.ultima || '' }),
+        el('span', { className: 'previa', textContent: previa(c) }),
       ),
     )));
+  }
+
+  async function carregarMegabrain() {
+    const { total } = await api('/api/megabrain');
+    document.getElementById('megabrain').textContent = 'Megabrain: ' + total + (total === 1 ? ' resposta aprendida' : ' respostas aprendidas');
   }
 
   // Partes fixas da conversa aberta; o campo de texto é criado uma vez só, para não perder o que está sendo digitado.
@@ -163,15 +180,15 @@
 
   async function atualizarTudo() {
     ultimaConversa = ''; ultimaLista = '';
-    await Promise.all([carregarConversa(), carregarLista()]);
+    await Promise.all([carregarConversa(), carregarLista(), carregarMegabrain()]);
   }
 
   async function abrir(telefone) {
     if (telefone !== aberta) { campo.value = ''; ajustarAltura(); }
     aberta = telefone;
-    app.classList.add('aberta');
     painel.replaceChildren(topo, caixa, form, dica);
     caixa.replaceChildren();
+    ultimoId = 0;
     await atualizarTudo();
     campo.focus();
   }
@@ -185,21 +202,25 @@
 
     const noFim = caixa.scrollHeight - caixa.scrollTop - caixa.clientHeight < 40;
     topo.replaceChildren(
-      el('button', { className: 'voltar', textContent: '‹ Conversas', onclick: () => { aberta = null; app.classList.remove('aberta'); } }),
       el('span', { className: 'nome', textContent: nomeDe(c) }),
       el('span', { className: 'tel', textContent: '+' + c.telefone }),
       mensagens.at(-1)?.autor === 'cliente' ? seloAguardando() : null,
     );
-    caixa.replaceChildren(...mensagens.map((m) => el('div', { className: 'balao ' + m.autor },
+    // Só acrescenta as mensagens novas: redesenhar tudo pararia um áudio que está tocando.
+    const novas = mensagens.filter((m) => m.id > ultimoId);
+    caixa.append(...novas.map((m) => el('div', { className: 'balao ' + m.autor },
+      anexo(m),
       m.texto,
       el('small', { textContent: (AUTORES[m.autor] ?? m.autor) + ' · ' + hora(m.criada_em) }),
     )));
+    if (novas.length) ultimoId = novas.at(-1).id;
     if (noFim) caixa.scrollTop = caixa.scrollHeight;
   }
 
   const repetir = (fn, ms) => { const vez = () => fn().catch((e) => console.error(e)).finally(() => setTimeout(vez, ms)); vez(); };
   repetir(carregarLista, 4000);
   repetir(carregarConversa, 3000);
+  repetir(carregarMegabrain, 30000);
 </script>
 </body>
 </html>

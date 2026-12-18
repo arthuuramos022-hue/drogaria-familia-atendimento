@@ -24,7 +24,7 @@ Se o cliente relatar intoxicação, overdose ou risco de vida, diga:
 "Por favor, ligue imediatamente para o SAMU, no número 192."
 
 FORA DO HORÁRIO DE ATENDIMENTO
-Antes das 8h e depois das 22h20, o sistema responde sozinho, uma vez por conversa, que a loja está fechada, que vamos mandar mensagem assim que abrirmos e que, em emergência, o cliente deve ligar para o SAMU (192). Na abertura, responda primeiro essas conversas.
+Antes das 8h e depois das 22h20, o sistema responde sozinho, uma vez por conversa, que a loja está fechada, que vamos mandar mensagem assim que abrirmos e que, em emergência, o cliente deve ligar para o SAMU (192). Se o cliente já mandou a localização, o sistema não responde nada, porque a equipe já está cuidando do pedido. Na abertura, responda primeiro essas conversas.
 
 FLUXO DO ATENDIMENTO
 1. Identificar o produto

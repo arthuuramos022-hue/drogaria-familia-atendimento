@@ -8,7 +8,17 @@ INSTRUÇÕES PARA A IA
 - Você não conversa com o cliente. Você escreve uma sugestão da próxima mensagem que o atendente da Drogaria Família vai enviar, seguindo o roteiro acima. O atendente revisa e pode mudar o texto antes de enviar.
 - Responda só com o texto da mensagem, pronto para enviar, sem aspas e sem comentários.
 - Se a mensagem depender de algo que a conversa não informa (valor, estoque, prazo), deixe um espaço para o atendente preencher, como R$ ___.
-- Mensagens que começam com [Nota interna] vêm do sistema, não do cliente.`;
+- Mensagens que começam com [Nota interna] vêm do sistema, não do cliente. Você não ouve áudios nem vê fotos: o atendente vê no painel.
+- A seção MEGABRAIN, quando aparece, traz respostas reais que a equipe já deu a perguntas parecidas. Escreva do mesmo jeito e use as informações da loja que estiverem nelas. Não copie nomes, endereços ou telefones de outros clientes. Preços e estoque mudam: continue deixando R$ ___ para o atendente confirmar.`;
+
+const DESCRICAO = {
+  imagem: 'uma foto',
+  audio: 'um áudio',
+  video: 'um vídeo',
+  documento: 'um documento',
+  figurinha: 'uma figurinha',
+  localizacao: 'a localização dele',
+};
 
 export const MENSAGEM_LOJA_FECHADA =
   'No momento, a loja está fechada. Nosso horário de atendimento é das 8h às 22h20. ' +
@@ -31,7 +41,10 @@ export function lojaAberta(data) {
 
 // Transforma o histórico gravado no formato de conversa da API: o cliente é "user", a loja é "assistant".
 export function montarMensagens(historico) {
-  const mensagens = historico.map(({ autor, texto }) => ({ role: autor === 'cliente' ? 'user' : 'assistant', content: texto }));
+  const mensagens = historico.map(({ autor, tipo, texto }) => ({
+    role: autor === 'cliente' ? 'user' : 'assistant',
+    content: DESCRICAO[tipo] ? `[Nota interna] O cliente enviou ${DESCRICAO[tipo]}${texto ? `: "${texto}"` : '.'}` : texto,
+  }));
   if (mensagens[0]?.role !== 'user') {
     mensagens.unshift({ role: 'user', content: '[Nota interna] A conversa começou por uma mensagem da loja.' });
   }
@@ -39,14 +52,19 @@ export function montarMensagens(historico) {
   return mensagens;
 }
 
-export async function sugerirResposta(claude, historico, modelo = 'claude-opus-5-5') {
+export async function sugerirResposta(claude, historico, exemplos = [], modelo = 'claude-opus-5-5') {
+  const system = [{ type: 'text', text: ROTEIRO + INSTRUCOES, cache_control: { type: 'ephemeral' } }];
+  if (exemplos.length) {
+    const lista = exemplos.map((e) => `Cliente: ${e.pergunta || '(a equipe falou primeiro)'}\nEquipe: ${e.resposta}`).join('\n\n');
+    system.push({ type: 'text', text: `MEGABRAIN\n\n${lista}` });
+  }
   const resposta = await claude.beta.messages.create({
     model: modelo,
     max_tokens: 16000,
     output_config: { effort: 'low' },
     betas: ['server-side-fallback-2026-07-01'],
     fallbacks: 'default',
-    system: [{ type: 'text', text: ROTEIRO + INSTRUCOES, cache_control: { type: 'ephemeral' } }],
+    system,
     messages: montarMensagens(historico),
   });
   if (resposta.stop_reason === 'refusal') throw new Error('a IA se recusou a sugerir uma resposta para esta conversa');

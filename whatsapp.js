@@ -22,17 +22,20 @@ export function assinaturaValida(corpo, cabecalho, segredo) {
   return recebido.length === esperado.length && timingSafeEqual(recebido, esperado);
 }
 
-const TIPOS = {
-  audio: 'um áudio',
-  image: 'uma imagem',
-  video: 'um vídeo',
-  document: 'um documento',
-  sticker: 'uma figurinha',
-  location: 'uma localização',
-  contacts: 'um contato',
-};
+// Baixa da Meta um áudio, foto, vídeo ou documento que o cliente enviou.
+export async function baixarMidiaWhatsApp(id) {
+  const autorizacao = { Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}` };
+  const info = await fetch(`${GRAPH}/${id}`, { headers: autorizacao });
+  if (!info.ok) throw new Error(`a Meta não encontrou a mídia ${id} (${info.status})`);
+  const { url, mime_type } = await info.json();
+  const arquivo = await fetch(url, { headers: autorizacao });
+  if (!arquivo.ok) throw new Error(`falha ao baixar a mídia ${id} (${arquivo.status})`);
+  return { mime: mime_type, bytes: Buffer.from(await arquivo.arrayBuffer()) };
+}
 
-// Tira do aviso da Meta só as mensagens de clientes, já como texto.
+const MIDIAS = { image: 'imagem', audio: 'audio', video: 'video', document: 'documento', sticker: 'figurinha' };
+
+// Tira do aviso da Meta só as mensagens de clientes: tipo, texto e anexo (id da mídia ou "latitude,longitude").
 export function lerMensagens(aviso) {
   const lidas = [];
   for (const entrada of aviso?.entry ?? []) {
@@ -40,22 +43,28 @@ export function lerMensagens(aviso) {
       const valor = mudanca.value ?? {};
       const nomes = Object.fromEntries((valor.contacts ?? []).map((c) => [c.wa_id, c.profile?.name]));
       for (const m of valor.messages ?? []) {
-        lidas.push({
-          telefone: m.from,
-          nome: nomes[m.from] ?? null,
-          waId: m.id,
-          texto: textoDa(m),
-        });
+        lidas.push({ telefone: m.from, nome: nomes[m.from] ?? null, waId: m.id, ...conteudoDa(m) });
       }
     }
   }
   return lidas;
 }
 
-function textoDa(m) {
-  if (m.type === 'text') return m.text?.body ?? '';
-  if (m.type === 'button') return m.button?.text ?? '';
-  if (m.type === 'interactive') return m.interactive?.button_reply?.title ?? m.interactive?.list_reply?.title ?? '';
-  const legenda = m[m.type]?.caption ? ` com a legenda: "${m[m.type].caption}"` : '';
-  return `[O cliente enviou ${TIPOS[m.type] ?? 'um conteúdo'}${legenda}. O painel ainda não mostra áudios, fotos e arquivos.]`;
+function conteudoDa(m) {
+  if (m.type === 'text') return { tipo: 'texto', texto: m.text?.body ?? '' };
+  if (m.type === 'button') return { tipo: 'texto', texto: m.button?.text ?? '' };
+  if (m.type === 'interactive') {
+    return { tipo: 'texto', texto: m.interactive?.button_reply?.title ?? m.interactive?.list_reply?.title ?? '' };
+  }
+  if (MIDIAS[m.type]) {
+    const midia = m[m.type] ?? {};
+    const id = /^\d+$/.test(midia.id ?? '') ? midia.id : null; // o id vira caminho no painel: só números
+    return { tipo: MIDIAS[m.type], texto: midia.caption ?? midia.filename ?? '', anexo: id };
+  }
+  if (m.type === 'location') {
+    const { latitude, longitude, name, address } = m.location ?? {};
+    const valida = Number.isFinite(latitude) && Number.isFinite(longitude);
+    return { tipo: 'localizacao', texto: [name, address].filter(Boolean).join(' — '), anexo: valida ? `${latitude},${longitude}` : null };
+  }
+  return { tipo: 'texto', texto: `[O cliente enviou ${m.type === 'contacts' ? 'um contato' : 'um conteúdo que o painel não mostra'}]` };
 }

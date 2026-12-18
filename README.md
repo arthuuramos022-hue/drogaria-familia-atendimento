@@ -7,12 +7,21 @@ Site de atendimento pelo WhatsApp, em que a equipe conversa com os clientes e a 
 
 ## Como o atendimento funciona
 
-1. O cliente escreve no WhatsApp e a conversa aparece no painel como **Aguardando resposta**, no topo da lista.
+1. O cliente escreve no WhatsApp e a conversa aparece no painel como **Aguardando resposta**, no topo da lista. Áudios tocam no próprio painel; fotos, vídeos e figurinhas aparecem na conversa; documentos abrem com um clique; localização abre no mapa.
 2. O atendente abre a conversa e responde. Se quiser ajuda, clica em **Sugerir com IA**: o texto sugerido aparece no campo de mensagem.
 3. O atendente revisa, completa o que faltar (por exemplo os valores, que a IA deixa como `R$ ___`) e clica em **Enviar**.
-4. Com a loja fechada (antes das 8h e depois das 22h20), o sistema responde sozinho, uma vez por conversa, que a loja está fechada e que em emergência o cliente deve ligar para o SAMU (192). Essa é a única mensagem automática.
+4. Com a loja fechada (antes das 8h e depois das 22h20), o sistema responde sozinho, uma vez por conversa, que a loja está fechada e que em emergência o cliente deve ligar para o SAMU (192). Essa é a única mensagem automática, e ela não é enviada se o cliente já mandou a localização.
 
 Para mudar o jeito como a IA sugere, edite o `roteiro.txt` e reinicie o programa. O texto da mensagem de loja fechada fica em `ia.js`.
+
+## Megabrain
+
+Cada mensagem que a equipe envia fica guardada na megabrain, junto com o que o cliente tinha perguntado. Quando alguém pede uma sugestão, a IA recebe as respostas da equipe para perguntas parecidas e escreve do mesmo jeito. Quanto mais a equipe atende, mais a sugestão fica parecida com a equipe. O total aparece no topo do painel.
+
+- A IA não copia nomes, endereços ou telefones de outros clientes, e continua deixando os preços em branco (`R$ ___`), porque preço muda.
+- Uma resposta errada enviada ao cliente também entra na megabrain. Por enquanto, para apagar uma, é preciso mexer no banco (`dados.db`).
+
+O painel foi feito para computador. Áudios do WhatsApp tocam no Chrome e no Edge; no Safari podem não tocar.
 
 ## O que é preciso
 
@@ -56,10 +65,11 @@ npm test
 
 ## Limites desta versão
 
-- **Áudio e foto:** o painel ainda não toca áudios nem mostra fotos. Aparece só um aviso de que o cliente enviou, e o atendente pede para ele escrever.
+- **Mídia só chega do cliente:** o atendente responde com texto; o painel ainda não envia fotos nem áudios.
+- **IA e mídia:** a IA não ouve áudios nem vê fotos. Ela sabe que o cliente mandou, e o atendente vê ou ouve no painel.
 - **24 horas:** a Meta só deixa a farmácia escrever livremente até 24 horas depois da última mensagem do cliente. Depois disso, o envio pelo painel dá erro.
 - **Às 8h:** ninguém manda mensagem sozinho na abertura. As conversas da noite ficam como "Aguardando resposta" no topo da lista.
-- **Backup:** faça cópia do `dados.db` de vez em quando.
+- **Backup:** faça cópia do `dados.db` de vez em quando. As fotos e os áudios também ficam nele, então ele cresce com o tempo.
 
 ## Modelo de IA
 
