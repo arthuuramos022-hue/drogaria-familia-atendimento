@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atendimento · Drogaria Família</title>
+<style>
+  :root {
+    --fundo: #f4f6f5; --cartao: #fff; --borda: #dfe5e2; --texto: #1c2421; --suave: #5f6b66;
+    --marca: #0f6b5c; --marca-claro: #e3f1ed; --alerta: #9a5b00; --alerta-claro: #fff4dc;
+    --atendente: #e6eefb; --ia: #e3f1ed; --cliente: #fff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--texto); background: var(--fundo); height: 100dvh; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 12px; padding: 12px 18px; background: var(--marca); color: #fff; }
+  header h1 { font-size: 17px; margin: 0; font-weight: 600; }
+  header .contador { margin-left: auto; white-space: nowrap; font-size: 13px; background: rgba(255,255,255,.16); padding: 3px 10px; border-radius: 999px; }
+  .app { flex: 1; display: grid; grid-template-columns: 340px 1fr; min-height: 0; }
+  aside { border-right: 1px solid var(--borda); background: var(--cartao); overflow-y: auto; }
+  aside ul { list-style: none; margin: 0; padding: 0; }
+  .item { width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--borda); background: none; padding: 12px 16px; cursor: pointer; font: inherit; color: inherit; display: grid; gap: 3px; }
+  .item:hover, .item:focus-visible { background: var(--fundo); }
+  .item[aria-current="true"] { background: var(--marca-claro); }
+  .linha { display: flex; align-items: center; gap: 8px; }
+  .nome { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hora { margin-left: auto; font-size: 12px; color: var(--suave); white-space: nowrap; }
+  .previa { font-size: 13px; color: var(--suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .selo { font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
+  .selo.ia { background: var(--marca-claro); color: var(--marca); }
+  .selo.equipe { background: var(--atendente); color: #234e93; }
+  .aviso-curto { font-size: 13px; color: var(--alerta); background: var(--alerta-claro); border-radius: 6px; padding: 3px 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  main { display: flex; flex-direction: column; min-height: 0; }
+  .vazio { margin: auto; color: var(--suave); text-align: center; padding: 24px; }
+  .topo { display: flex; align-items: center; gap: 10px; padding: 12px 18px; background: var(--cartao); border-bottom: 1px solid var(--borda); flex-wrap: wrap; }
+  .topo .nome { font-size: 16px; }
+  .topo .tel { color: var(--suave); font-size: 13px; }
+  .voltar { display: none; }
+  button.acao { margin-left: auto; border: 1px solid var(--marca); background: var(--cartao); color: var(--marca); font: inherit; font-weight: 600; padding: 7px 14px; border-radius: 8px; cursor: pointer; }
+  button.acao:hover { background: var(--marca-claro); }
+  .faixa { background: var(--alerta-claro); color: #5c3700; border-bottom: 1px solid #f0d9a8; padding: 10px 18px; white-space: pre-wrap; }
+  .faixa strong { color: var(--alerta); }
+  .mensagens { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 8px; }
+  .balao { max-width: min(78%, 560px); padding: 8px 12px; border-radius: 12px; border: 1px solid var(--borda); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .balao.cliente { align-self: flex-start; background: var(--cliente); border-top-left-radius: 4px; }
+  .balao.ia, .balao.atendente { align-self: flex-end; border-top-right-radius: 4px; }
+  .balao.ia { background: var(--ia); border-color: #cbe4dc; }
+  .balao.atendente { background: var(--atendente); border-color: #cfdcf3; }
+  .balao small { display: block; font-size: 11px; color: var(--suave); margin-top: 3px; }
+  form { display: flex; gap: 8px; padding: 12px 18px; background: var(--cartao); border-top: 1px solid var(--borda); }
+  textarea { flex: 1; resize: none; font: inherit; padding: 9px 12px; border: 1px solid var(--borda); border-radius: 10px; min-height: 44px; max-height: 160px; }
+  textarea:focus-visible, button:focus-visible { outline: 3px solid #7cc4b3; outline-offset: 1px; }
+  form button { border: 0; background: var(--marca); color: #fff; font: inherit; font-weight: 600; padding: 0 18px; border-radius: 10px; cursor: pointer; }
+  form button:disabled { opacity: .6; cursor: wait; }
+  .dica { font-size: 12px; color: var(--suave); padding: 0 18px 10px; background: var(--cartao); }
+  @media (max-width: 760px) {
+    header h1 { font-size: 15px; }
+    .app { grid-template-columns: 1fr; }
+    .app.aberta aside { display: none; }
+    .app:not(.aberta) main { display: none; }
+    .voltar { display: inline-block; border: 0; background: none; font: inherit; color: var(--marca); font-weight: 600; cursor: pointer; padding: 0 6px 0 0; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Drogaria Família · Atendimento</h1>
+  <span class="contador" id="contador" aria-live="polite"></span>
+</header>
+<div class="app" id="app">
+  <aside aria-label="Conversas"><ul id="lista"></ul></aside>
+  <main id="conversa"><p class="vazio">Escolha uma conversa à esquerda.</p></main>
+</div>
+<script>
+  const lista = document.getElementById('lista');
+  const painel = document.getElementById('conversa');
+  const app = document.getElementById('app');
+  let aberta = null;
+  let ultimaLista = '';
+  let ultimaConversa = '';
+
+  const el = (tag, props = {}, ...filhos) => {
+    const n = Object.assign(document.createElement(tag), props);
+    n.append(...filhos.filter((f) => f != null));
+    return n;
+  };
+  const hora = (ms) => {
+    const d = new Date(ms);
+    const hoje = d.toDateString() === new Date().toDateString();
+    return d.toLocaleString('pt-BR', hoje ? { hour: '2-digit', minute: '2-digit' } : { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  };
+  const selo = (modo) => el('span', { className: 'selo ' + modo, textContent: modo === 'ia' ? 'IA atendendo' : 'Equipe' });
+  const nomeDe = (c) => c.nome || '+' + c.telefone;
+
+  async function api(caminho, opcoes) {
+    const r = await fetch(caminho, opcoes);
+    const corpo = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(corpo.erro || 'Erro ' + r.status);
+    return corpo;
+  }
+
+  async function carregarLista() {
+    const conversas = await api('/api/conversas');
+    const json = JSON.stringify(conversas);
+    if (json === ultimaLista) return;
+    ultimaLista = json;
+    const comAviso = conversas.filter((c) => c.aviso).length;
+    document.getElementById('contador').textContent = comAviso ? comAviso + ' precisando da equipe' : 'Tudo em dia';
+    document.title = (comAviso ? '(' + comAviso + ') ' : '') + 'Atendimento · Drogaria Família';
+    lista.replaceChildren(...conversas.map((c) => el('li', {},
+      el('button', { className: 'item', onclick: () => abrir(c.telefone), ariaCurrent: String(c.telefone === aberta) },
+        el('span', { className: 'linha' }, el('span', { className: 'nome', textContent: nomeDe(c) }), selo(c.modo), el('span', { className: 'hora', textContent: hora(c.atualizada_em) })),
+        c.aviso ? el('span', { className: 'aviso-curto', textContent: c.aviso }) : null,
+        el('span', { className: 'previa', textContent: c.ultima || '' }),
+      ),
+    )));
+  }
+
+  // Partes fixas da conversa aberta; o campo de texto é criado uma vez só, para não perder o que está sendo digitado.
+  const topo = el('div', { className: 'topo' });
+  const faixa = el('div', { className: 'faixa', role: 'status', hidden: true });
+  const caixa = el('div', { className: 'mensagens', role: 'log', ariaLabel: 'Mensagens' });
+  const campo = el('textarea', { rows: 1, placeholder: 'Escreva para o cliente…', ariaLabel: 'Mensagem para o cliente' });
+  const botao = el('button', { type: 'submit', textContent: 'Enviar' });
+  const form = el('form', {}, campo, botao);
+  const dica = el('div', { className: 'dica' });
+
+  campo.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const texto = campo.value.trim();
+    if (!texto || botao.disabled) return;
+    botao.disabled = true;
+    try {
+      await api('/api/conversas/' + aberta + '/enviar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ texto }) });
+      campo.value = '';
+      await atualizarTudo();
+    } catch (erro) {
+      alert('A mensagem não foi enviada: ' + erro.message);
+    } finally {
+      botao.disabled = false;
+    }
+  });
+
+  async function devolverParaIa() {
+    try { await api('/api/conversas/' + aberta + '/devolver', { method: 'POST' }); }
+    catch (erro) { alert('Não foi possível devolver: ' + erro.message); }
+    await atualizarTudo();
+  }
+
+  async function atualizarTudo() {
+    ultimaConversa = ''; ultimaLista = '';
+    await Promise.all([carregarConversa(), carregarLista()]);
+  }
+
+  async function abrir(telefone) {
+    if (telefone !== aberta) campo.value = '';
+    aberta = telefone;
+    app.classList.add('aberta');
+    painel.replaceChildren(topo, faixa, caixa, form, dica);
+    caixa.replaceChildren();
+    await atualizarTudo();
+    campo.focus();
+  }
+
+  async function carregarConversa() {
+    if (!aberta) return;
+    const { conversa: c, mensagens } = await api('/api/conversas/' + aberta);
+    const json = JSON.stringify([c, mensagens]);
+    if (json === ultimaConversa) return;
+    ultimaConversa = json;
+
+    const noFim = caixa.scrollHeight - caixa.scrollTop - caixa.clientHeight < 40;
+    topo.replaceChildren(
+      el('button', { className: 'voltar', textContent: '‹ Conversas', onclick: () => { aberta = null; app.classList.remove('aberta'); } }),
+      el('span', { className: 'nome', textContent: nomeDe(c) }),
+      el('span', { className: 'tel', textContent: '+' + c.telefone }),
+      selo(c.modo),
+      c.modo === 'equipe' || c.aviso ? el('button', { className: 'acao', textContent: 'Devolver para a IA', onclick: devolverParaIa }) : null,
+    );
+    faixa.hidden = !c.aviso;
+    faixa.replaceChildren(el('strong', { textContent: 'Para a equipe: ' }), c.aviso ?? '');
+    caixa.replaceChildren(...mensagens.map((m) => el('div', { className: 'balao ' + m.autor },
+      m.texto,
+      el('small', { textContent: ({ cliente: 'Cliente', ia: 'IA', atendente: 'Atendente' })[m.autor] + ' · ' + hora(m.criada_em) }),
+    )));
+    dica.textContent = c.modo === 'ia'
+      ? 'A IA está atendendo. Se você enviar uma mensagem, ela pausa nesta conversa.'
+      : 'A IA está pausada. Depois de passar os valores ou resolver o pedido, clique em "Devolver para a IA".';
+    if (noFim) caixa.scrollTop = caixa.scrollHeight;
+  }
+
+  const repetir = (fn, ms) => { const vez = () => fn().catch((e) => console.error(e)).finally(() => setTimeout(vez, ms)); vez(); };
+  repetir(carregarLista, 4000);
+  repetir(carregarConversa, 3000);
+</script>
+</body>
+</html>

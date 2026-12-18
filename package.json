@@ -1,0 +1,17 @@
+{
+  "name": "drogaria-familia-atendimento",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Robô de WhatsApp e painel de atendimento da Drogaria Família",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning server.js",
+    "test": "node --disable-warning=ExperimentalWarning --test"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0"
+  }
+}
