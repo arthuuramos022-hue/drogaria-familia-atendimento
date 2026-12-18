@@ -57,5 +57,5 @@ function textoDa(m) {
   if (m.type === 'button') return m.button?.text ?? '';
   if (m.type === 'interactive') return m.interactive?.button_reply?.title ?? m.interactive?.list_reply?.title ?? '';
   const legenda = m[m.type]?.caption ? ` com a legenda: "${m[m.type].caption}"` : '';
-  return `[O cliente enviou ${TIPOS[m.type] ?? 'um conteúdo'}${legenda}. Você não consegue ver nem ouvir esse conteúdo.]`;
+  return `[O cliente enviou ${TIPOS[m.type] ?? 'um conteúdo'}${legenda}. O painel ainda não mostra áudios, fotos e arquivos.]`;
 }

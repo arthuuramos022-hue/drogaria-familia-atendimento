@@ -7,8 +7,8 @@
 <style>
   :root {
     --fundo: #f4f6f5; --cartao: #fff; --borda: #dfe5e2; --texto: #1c2421; --suave: #5f6b66;
-    --marca: #0f6b5c; --marca-claro: #e3f1ed; --alerta: #9a5b00; --alerta-claro: #fff4dc;
-    --atendente: #e6eefb; --ia: #e3f1ed; --cliente: #fff;
+    --marca: #0f6b5c; --marca-claro: #e3f1ed; --alerta: #8a5200; --alerta-claro: #fff4dc;
+    --atendente: #e3f1ed; --automatica: #eef0ef; --cliente: #fff;
   }
   * { box-sizing: border-box; }
   body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--texto); background: var(--fundo); height: 100dvh; display: flex; flex-direction: column; }
@@ -26,30 +26,27 @@
   .hora { margin-left: auto; font-size: 12px; color: var(--suave); white-space: nowrap; }
   .previa { font-size: 13px; color: var(--suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .selo { font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
-  .selo.ia { background: var(--marca-claro); color: var(--marca); }
-  .selo.equipe { background: var(--atendente); color: #234e93; }
-  .aviso-curto { font-size: 13px; color: var(--alerta); background: var(--alerta-claro); border-radius: 6px; padding: 3px 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .selo { background: var(--alerta-claro); color: var(--alerta); }
+  .item.aguardando .previa { color: var(--texto); font-weight: 600; }
   main { display: flex; flex-direction: column; min-height: 0; }
   .vazio { margin: auto; color: var(--suave); text-align: center; padding: 24px; }
   .topo { display: flex; align-items: center; gap: 10px; padding: 12px 18px; background: var(--cartao); border-bottom: 1px solid var(--borda); flex-wrap: wrap; }
   .topo .nome { font-size: 16px; }
   .topo .tel { color: var(--suave); font-size: 13px; }
   .voltar { display: none; }
-  button.acao { margin-left: auto; border: 1px solid var(--marca); background: var(--cartao); color: var(--marca); font: inherit; font-weight: 600; padding: 7px 14px; border-radius: 8px; cursor: pointer; }
-  button.acao:hover { background: var(--marca-claro); }
-  .faixa { background: var(--alerta-claro); color: #5c3700; border-bottom: 1px solid #f0d9a8; padding: 10px 18px; white-space: pre-wrap; }
-  .faixa strong { color: var(--alerta); }
   .mensagens { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 8px; }
   .balao { max-width: min(78%, 560px); padding: 8px 12px; border-radius: 12px; border: 1px solid var(--borda); white-space: pre-wrap; overflow-wrap: anywhere; }
   .balao.cliente { align-self: flex-start; background: var(--cliente); border-top-left-radius: 4px; }
-  .balao.ia, .balao.atendente { align-self: flex-end; border-top-right-radius: 4px; }
-  .balao.ia { background: var(--ia); border-color: #cbe4dc; }
-  .balao.atendente { background: var(--atendente); border-color: #cfdcf3; }
+  .balao.atendente, .balao.automatica { align-self: flex-end; border-top-right-radius: 4px; }
+  .balao.atendente { background: var(--atendente); border-color: #cbe4dc; }
+  .balao.automatica { background: var(--automatica); }
   .balao small { display: block; font-size: 11px; color: var(--suave); margin-top: 3px; }
-  form { display: flex; gap: 8px; padding: 12px 18px; background: var(--cartao); border-top: 1px solid var(--borda); }
-  textarea { flex: 1; resize: none; font: inherit; padding: 9px 12px; border: 1px solid var(--borda); border-radius: 10px; min-height: 44px; max-height: 160px; }
+  form { display: flex; gap: 8px; padding: 12px 18px; background: var(--cartao); border-top: 1px solid var(--borda); align-items: flex-end; }
+  textarea { flex: 1; min-width: 0; resize: none; font: inherit; padding: 9px 12px; border: 1px solid var(--borda); border-radius: 10px; min-height: 44px; max-height: 240px; }
   textarea:focus-visible, button:focus-visible { outline: 3px solid #7cc4b3; outline-offset: 1px; }
-  form button { border: 0; background: var(--marca); color: #fff; font: inherit; font-weight: 600; padding: 0 18px; border-radius: 10px; cursor: pointer; }
+  form button { border: 0; background: var(--marca); color: #fff; font: inherit; font-weight: 600; padding: 0 18px; border-radius: 10px; cursor: pointer; min-height: 44px; }
+  form button.sugerir { background: var(--cartao); color: var(--marca); border: 1px solid var(--marca); }
+  form button.sugerir:hover { background: var(--marca-claro); }
   form button:disabled { opacity: .6; cursor: wait; }
   .dica { font-size: 12px; color: var(--suave); padding: 0 18px 10px; background: var(--cartao); }
   @media (max-width: 760px) {
@@ -57,6 +54,9 @@
     .app { grid-template-columns: 1fr; }
     .app.aberta aside { display: none; }
     .app:not(.aberta) main { display: none; }
+    form { flex-wrap: wrap; }
+    textarea { flex-basis: 100%; }
+    form button { flex: 1; }
     .voltar { display: inline-block; border: 0; background: none; font: inherit; color: var(--marca); font-weight: 600; cursor: pointer; padding: 0 6px 0 0; }
   }
 </style>
@@ -88,7 +88,8 @@
     const hoje = d.toDateString() === new Date().toDateString();
     return d.toLocaleString('pt-BR', hoje ? { hour: '2-digit', minute: '2-digit' } : { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   };
-  const selo = (modo) => el('span', { className: 'selo ' + modo, textContent: modo === 'ia' ? 'IA atendendo' : 'Equipe' });
+  const seloAguardando = () => el('span', { className: 'selo', textContent: 'Aguardando resposta' });
+  const AUTORES = { cliente: 'Cliente', atendente: 'Atendente', automatica: 'Mensagem automática' };
   const nomeDe = (c) => c.nome || '+' + c.telefone;
 
   async function api(caminho, opcoes) {
@@ -103,13 +104,12 @@
     const json = JSON.stringify(conversas);
     if (json === ultimaLista) return;
     ultimaLista = json;
-    const comAviso = conversas.filter((c) => c.aviso).length;
-    document.getElementById('contador').textContent = comAviso ? comAviso + ' precisando da equipe' : 'Tudo em dia';
-    document.title = (comAviso ? '(' + comAviso + ') ' : '') + 'Atendimento · Drogaria Família';
+    const aguardando = conversas.filter((c) => c.aguardando).length;
+    document.getElementById('contador').textContent = aguardando ? aguardando + ' aguardando resposta' : 'Tudo respondido';
+    document.title = (aguardando ? '(' + aguardando + ') ' : '') + 'Atendimento · Drogaria Família';
     lista.replaceChildren(...conversas.map((c) => el('li', {},
-      el('button', { className: 'item', onclick: () => abrir(c.telefone), ariaCurrent: String(c.telefone === aberta) },
-        el('span', { className: 'linha' }, el('span', { className: 'nome', textContent: nomeDe(c) }), selo(c.modo), el('span', { className: 'hora', textContent: hora(c.atualizada_em) })),
-        c.aviso ? el('span', { className: 'aviso-curto', textContent: c.aviso }) : null,
+      el('button', { className: 'item' + (c.aguardando ? ' aguardando' : ''), onclick: () => abrir(c.telefone), ariaCurrent: String(c.telefone === aberta) },
+        el('span', { className: 'linha' }, el('span', { className: 'nome', textContent: nomeDe(c) }), c.aguardando ? seloAguardando() : null, el('span', { className: 'hora', textContent: hora(c.atualizada_em) })),
         el('span', { className: 'previa', textContent: c.ultima || '' }),
       ),
     )));
@@ -117,14 +117,33 @@
 
   // Partes fixas da conversa aberta; o campo de texto é criado uma vez só, para não perder o que está sendo digitado.
   const topo = el('div', { className: 'topo' });
-  const faixa = el('div', { className: 'faixa', role: 'status', hidden: true });
   const caixa = el('div', { className: 'mensagens', role: 'log', ariaLabel: 'Mensagens' });
   const campo = el('textarea', { rows: 1, placeholder: 'Escreva para o cliente…', ariaLabel: 'Mensagem para o cliente' });
+  const sugerir = el('button', { type: 'button', className: 'sugerir', textContent: 'Sugerir com IA' });
   const botao = el('button', { type: 'submit', textContent: 'Enviar' });
-  const form = el('form', {}, campo, botao);
-  const dica = el('div', { className: 'dica' });
+  const form = el('form', {}, campo, sugerir, botao);
+  const dica = el('div', { className: 'dica', textContent: 'A IA só sugere o texto. Revise e complete antes de enviar: quem responde o cliente é você.' });
 
+  const ajustarAltura = () => { campo.style.height = 'auto'; campo.style.height = campo.scrollHeight + 2 + 'px'; };
+  campo.addEventListener('input', ajustarAltura);
   campo.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
+
+  sugerir.addEventListener('click', async () => {
+    if (campo.value.trim() && !confirm('Trocar o texto que você escreveu pela sugestão da IA?')) return;
+    sugerir.disabled = true;
+    sugerir.textContent = 'Gerando sugestão…';
+    try {
+      const { texto } = await api('/api/conversas/' + aberta + '/sugerir', { method: 'POST' });
+      campo.value = texto;
+      ajustarAltura();
+      campo.focus();
+    } catch (erro) {
+      alert('A IA não conseguiu sugerir agora: ' + erro.message);
+    } finally {
+      sugerir.disabled = false;
+      sugerir.textContent = 'Sugerir com IA';
+    }
+  });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const texto = campo.value.trim();
@@ -133,6 +152,7 @@
     try {
       await api('/api/conversas/' + aberta + '/enviar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ texto }) });
       campo.value = '';
+      ajustarAltura();
       await atualizarTudo();
     } catch (erro) {
       alert('A mensagem não foi enviada: ' + erro.message);
@@ -141,22 +161,16 @@
     }
   });
 
-  async function devolverParaIa() {
-    try { await api('/api/conversas/' + aberta + '/devolver', { method: 'POST' }); }
-    catch (erro) { alert('Não foi possível devolver: ' + erro.message); }
-    await atualizarTudo();
-  }
-
   async function atualizarTudo() {
     ultimaConversa = ''; ultimaLista = '';
     await Promise.all([carregarConversa(), carregarLista()]);
   }
 
   async function abrir(telefone) {
-    if (telefone !== aberta) campo.value = '';
+    if (telefone !== aberta) { campo.value = ''; ajustarAltura(); }
     aberta = telefone;
     app.classList.add('aberta');
-    painel.replaceChildren(topo, faixa, caixa, form, dica);
+    painel.replaceChildren(topo, caixa, form, dica);
     caixa.replaceChildren();
     await atualizarTudo();
     campo.focus();
@@ -174,18 +188,12 @@
       el('button', { className: 'voltar', textContent: '‹ Conversas', onclick: () => { aberta = null; app.classList.remove('aberta'); } }),
       el('span', { className: 'nome', textContent: nomeDe(c) }),
       el('span', { className: 'tel', textContent: '+' + c.telefone }),
-      selo(c.modo),
-      c.modo === 'equipe' || c.aviso ? el('button', { className: 'acao', textContent: 'Devolver para a IA', onclick: devolverParaIa }) : null,
+      mensagens.at(-1)?.autor === 'cliente' ? seloAguardando() : null,
     );
-    faixa.hidden = !c.aviso;
-    faixa.replaceChildren(el('strong', { textContent: 'Para a equipe: ' }), c.aviso ?? '');
     caixa.replaceChildren(...mensagens.map((m) => el('div', { className: 'balao ' + m.autor },
       m.texto,
-      el('small', { textContent: ({ cliente: 'Cliente', ia: 'IA', atendente: 'Atendente' })[m.autor] + ' · ' + hora(m.criada_em) }),
+      el('small', { textContent: (AUTORES[m.autor] ?? m.autor) + ' · ' + hora(m.criada_em) }),
     )));
-    dica.textContent = c.modo === 'ia'
-      ? 'A IA está atendendo. Se você enviar uma mensagem, ela pausa nesta conversa.'
-      : 'A IA está pausada. Depois de passar os valores ou resolver o pedido, clique em "Devolver para a IA".';
     if (noFim) caixa.scrollTop = caixa.scrollHeight;
   }
 

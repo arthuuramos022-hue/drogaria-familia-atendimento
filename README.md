@@ -1,21 +1,18 @@
 # Atendimento Drogaria Família
 
-Robô de WhatsApp com IA mais um painel web para os atendentes, tudo num programa só.
+Site de atendimento pelo WhatsApp, em que a equipe conversa com os clientes e a IA ajuda sugerindo as mensagens.
 
-- **Robô:** responde os clientes pelo WhatsApp oficial (API da Meta), seguindo o `roteiro.txt`.
-- **Painel:** página com senha onde a equipe vê as conversas, responde os clientes e devolve a conversa para a IA.
+- **Painel (o site):** página com senha onde a equipe vê as conversas do WhatsApp oficial (API da Meta) e responde os clientes.
+- **IA de apoio:** no botão **Sugerir com IA**, ela escreve a próxima mensagem seguindo o `roteiro.txt`. A IA nunca fala com o cliente sozinha.
 
 ## Como o atendimento funciona
 
-1. O cliente escreve no WhatsApp e a IA responde sozinha.
-2. Quando o roteiro pede a equipe (valores, fraldas e outros produtos, reclamação etc.), a IA avisa o cliente e a conversa aparece em destaque no painel, com um aviso amarelo dizendo o que fazer. A IA fica **pausada** nessa conversa.
-3. O atendente responde pelo painel, por exemplo passando os valores.
-4. O atendente clica em **Devolver para a IA**, e ela continua de onde ele parou (por exemplo: "Deseja continuar com o pedido…").
-5. Pedido fechado e mensagens com a loja fechada também geram aviso no painel, mas a IA continua respondendo.
+1. O cliente escreve no WhatsApp e a conversa aparece no painel como **Aguardando resposta**, no topo da lista.
+2. O atendente abre a conversa e responde. Se quiser ajuda, clica em **Sugerir com IA**: o texto sugerido aparece no campo de mensagem.
+3. O atendente revisa, completa o que faltar (por exemplo os valores, que a IA deixa como `R$ ___`) e clica em **Enviar**.
+4. Com a loja fechada (antes das 8h e depois das 22h20), o sistema responde sozinho, uma vez por conversa, que a loja está fechada e que em emergência o cliente deve ligar para o SAMU (192). Essa é a única mensagem automática.
 
-Se o atendente escrever numa conversa em que a IA está atendendo, ela pausa sozinha nessa conversa. Depois de 12 horas sem mensagens, a conversa recomeça do zero com a IA.
-
-Para mudar o que a IA fala, edite o `roteiro.txt` e reinicie o programa.
+Para mudar o jeito como a IA sugere, edite o `roteiro.txt` e reinicie o programa. O texto da mensagem de loja fechada fica em `ia.js`.
 
 ## O que é preciso
 
@@ -59,12 +56,11 @@ npm test
 
 ## Limites desta versão
 
-- **Áudio e foto:** a IA não ouve áudios nem vê fotos. Ela pede para o cliente escrever.
-- **Um servidor só:** a fila de mensagens fica na memória. Não rode duas cópias ao mesmo tempo.
+- **Áudio e foto:** o painel ainda não toca áudios nem mostra fotos. Aparece só um aviso de que o cliente enviou, e o atendente pede para ele escrever.
 - **24 horas:** a Meta só deixa a farmácia escrever livremente até 24 horas depois da última mensagem do cliente. Depois disso, o envio pelo painel dá erro.
-- **Às 8h:** a IA não manda mensagem sozinha na abertura. As conversas da noite ficam com aviso no painel, e a equipe responde.
+- **Às 8h:** ninguém manda mensagem sozinho na abertura. As conversas da noite ficam como "Aguardando resposta" no topo da lista.
 - **Backup:** faça cópia do `dados.db` de vez em quando.
 
 ## Modelo de IA
 
-Usa o Claude Opus 5.5 (`claude-opus-5-5`) com esforço baixo, que é suficiente para conversa. Se o modelo recusar uma mensagem, a API tenta outro modelo automaticamente (fallback). Para trocar o modelo, mude `modelo` em `bot.js`.
+Usa o Claude Opus 5.5 (`claude-opus-5-5`) com esforço baixo, que é suficiente para sugerir mensagens. A IA só é chamada quando alguém clica em **Sugerir com IA**, então o custo depende de quantas sugestões a equipe pede. Se o modelo recusar um pedido, a API tenta outro modelo automaticamente (fallback). Para trocar o modelo, mude `modelo` em `ia.js`.

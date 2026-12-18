@@ -3,11 +3,20 @@ import { readFileSync } from 'node:fs';
 import { timingSafeEqual, createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { assinaturaValida, lerMensagens } from './whatsapp.js';
+import { lojaAberta, MENSAGEM_LOJA_FECHADA } from './ia.js';
 
 const PAINEL = readFileSync(new URL('./painel.html', import.meta.url));
 const LIMITE_CORPO = 1024 * 1024;
 
-export function criarServidor({ dados, bot, enviar, segredoApp, tokenVerificacao, senhaPainel }) {
+export function criarServidor({ dados, enviar, sugerir, agora = () => new Date(), segredoApp, tokenVerificacao, senhaPainel }) {
+  // Com a loja fechada, o sistema avisa o cliente uma vez por conversa. Fora isso, só pessoas respondem.
+  function avisarLojaFechada(telefone) {
+    if (dados.historico(telefone).some((m) => m.autor === 'automatica')) return;
+    // Grava antes de enviar, para que duas mensagens seguidas do cliente não gerem dois avisos.
+    dados.salvarMensagem(telefone, 'automatica', MENSAGEM_LOJA_FECHADA);
+    enviar(telefone, MENSAGEM_LOJA_FECHADA).catch((erro) => console.error(`Aviso de loja fechada não enviado para ${telefone}:`, erro));
+  }
+
   return http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
     try {
@@ -21,7 +30,7 @@ export function criarServidor({ dados, bot, enviar, segredoApp, tokenVerificacao
         if (!assinaturaValida(corpo, req.headers['x-hub-signature-256'], segredoApp)) return enviarTexto(res, 401, 'Assinatura inválida');
         enviarTexto(res, 200, 'ok'); // a Meta reenvia se a resposta demorar; o trabalho continua depois
         for (const m of lerMensagens(JSON.parse(corpo))) {
-          if (dados.receberDoCliente(m)) bot.agendar(m.telefone);
+          if (dados.receberDoCliente(m) && !lojaAberta(agora())) avisarLojaFechada(m.telefone);
         }
         return;
       }
@@ -37,7 +46,7 @@ export function criarServidor({ dados, bot, enviar, segredoApp, tokenVerificacao
       }
       if (url.pathname === '/api/conversas' && req.method === 'GET') return enviarJson(res, 200, dados.listarConversas());
 
-      const rota = url.pathname.match(/^\/api\/conversas\/(\d{8,15})(?:\/(enviar|devolver))?$/);
+      const rota = url.pathname.match(/^\/api\/conversas\/(\d{8,15})(?:\/(enviar|sugerir))?$/);
       if (!rota || !dados.conversa(rota[1])) return enviarJson(res, 404, { erro: 'Conversa não encontrada' });
       const [, telefone, acao] = rota;
 
@@ -47,15 +56,12 @@ export function criarServidor({ dados, bot, enviar, segredoApp, tokenVerificacao
       if (acao === 'enviar' && req.method === 'POST') {
         const texto = String(JSON.parse(await lerCorpo(req)).texto ?? '').trim();
         if (!texto) return enviarJson(res, 400, { erro: 'Escreva uma mensagem' });
-        dados.pausarIa(telefone); // atendente falando: a IA para, para não responder por cima
         await enviar(telefone, texto);
         dados.salvarMensagem(telefone, 'atendente', texto);
         return enviarJson(res, 200, { ok: true });
       }
-      if (acao === 'devolver' && req.method === 'POST') {
-        dados.devolverParaIa(telefone);
-        bot.agendar(telefone); // a IA continua de onde o atendente parou
-        return enviarJson(res, 200, { ok: true });
+      if (acao === 'sugerir' && req.method === 'POST') {
+        return enviarJson(res, 200, { texto: await sugerir(dados.historico(telefone)) });
       }
       enviarJson(res, 405, { erro: 'Ação não permitida' });
     } catch (erro) {
@@ -99,7 +105,7 @@ function enviarJson(res, status, dadosJson) {
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { default: Anthropic } = await import('@anthropic-ai/sdk');
   const { abrirDados } = await import('./dados.js');
-  const { criarBot } = await import('./bot.js');
+  const { sugerirResposta } = await import('./ia.js');
   const { enviarWhatsApp } = await import('./whatsapp.js');
 
   const faltando = ['ANTHROPIC_API_KEY', 'WHATSAPP_TOKEN', 'WHATSAPP_PHONE_ID', 'WHATSAPP_APP_SECRET', 'WHATSAPP_VERIFY_TOKEN', 'PAINEL_SENHA']
@@ -114,12 +120,12 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   }
 
   const dados = abrirDados(process.env.DB_PATH ?? 'dados.db');
-  const bot = criarBot({ dados, enviar: enviarWhatsApp, claude: new Anthropic() });
+  const claude = new Anthropic();
   const porta = Number(process.env.PORT ?? 3000);
   criarServidor({
     dados,
-    bot,
     enviar: enviarWhatsApp,
+    sugerir: (historico) => sugerirResposta(claude, historico),
     segredoApp: process.env.WHATSAPP_APP_SECRET,
     tokenVerificacao: process.env.WHATSAPP_VERIFY_TOKEN,
     senhaPainel: process.env.PAINEL_SENHA,
