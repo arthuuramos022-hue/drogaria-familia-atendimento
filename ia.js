@@ -20,10 +20,16 @@ const DESCRICAO = {
   localizacao: 'a localização dele',
 };
 
-export const MENSAGEM_LOJA_FECHADA =
+// Marca, para o cliente, as mensagens que não foram escritas por uma pessoa. No WhatsApp aparece em negrito: [IA].
+export const TAG_IA = '*[IA]*';
+export const semTagIa = (texto) => texto.replace(/^\s*\*?\[IA\]\*?\s*/i, '');
+export const comTagIa = (texto) => `${TAG_IA} ${semTagIa(texto)}`;
+
+export const MENSAGEM_LOJA_FECHADA = comTagIa(
   'No momento, a loja está fechada. Nosso horário de atendimento é das 8h às 22h20. ' +
   'Assim que abrirmos, vamos te mandar uma mensagem para dar continuidade ao seu atendimento. ' +
-  'Em caso de emergência, ligue para o SAMU (192).';
+  'Em caso de emergência, ligue para o SAMU (192).',
+);
 
 const HORA_BRASILIA = new Intl.DateTimeFormat('pt-BR', {
   timeZone: 'America/Sao_Paulo',
@@ -43,7 +49,7 @@ export function lojaAberta(data) {
 export function montarMensagens(historico) {
   const mensagens = historico.map(({ autor, tipo, texto }) => ({
     role: autor === 'cliente' ? 'user' : 'assistant',
-    content: DESCRICAO[tipo] ? `[Nota interna] O cliente enviou ${DESCRICAO[tipo]}${texto ? `: "${texto}"` : '.'}` : texto,
+    content: DESCRICAO[tipo] ? `[Nota interna] O cliente enviou ${DESCRICAO[tipo]}${texto ? `: "${texto}"` : '.'}` : semTagIa(texto),
   }));
   if (mensagens[0]?.role !== 'user') {
     mensagens.unshift({ role: 'user', content: '[Nota interna] A conversa começou por uma mensagem da loja.' });

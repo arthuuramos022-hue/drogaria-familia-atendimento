@@ -9,8 +9,8 @@ Site de atendimento pelo WhatsApp, em que a equipe conversa com os clientes e a 
 
 1. O cliente escreve no WhatsApp e a conversa aparece no painel como **Aguardando resposta**, no topo da lista. Áudios tocam no próprio painel; fotos, vídeos e figurinhas aparecem na conversa; documentos abrem com um clique; localização abre no mapa.
 2. O atendente abre a conversa e responde. Se quiser ajuda, clica em **Sugerir com IA**: o texto sugerido aparece no campo de mensagem.
-3. O atendente revisa, completa o que faltar (por exemplo os valores, que a IA deixa como `R$ ___`) e clica em **Enviar**.
-4. Com a loja fechada (antes das 8h e depois das 22h20), o sistema responde sozinho, uma vez por conversa, que a loja está fechada e que em emergência o cliente deve ligar para o SAMU (192). Essa é a única mensagem automática, e ela não é enviada se o cliente já mandou a localização.
+3. O atendente revisa, completa o que faltar (por exemplo os valores, que a IA deixa como `R$ ___`) e clica em **Enviar**. Quando o texto veio da sugestão, a caixinha **Enviar com a tag [IA]** fica marcada sozinha, e o cliente recebe a mensagem com **[IA]** em negrito no começo. Assim ele sabe o que foi escrito com a IA e o que foi escrito por uma pessoa. Se o atendente reescrever a mensagem por conta própria, é só desmarcar.
+4. Com a loja fechada (antes das 8h e depois das 22h20), o sistema responde sozinho, uma vez por conversa, que a loja está fechada e que em emergência o cliente deve ligar para o SAMU (192). Essa é a única mensagem automática: ela também vai com a tag **[IA]** e não é enviada se o cliente já mandou a localização.
 
 Para mudar o jeito como a IA sugere, edite o `roteiro.txt` e reinicie o programa. O texto da mensagem de loja fechada fica em `ia.js`.
 

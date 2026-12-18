@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { timingSafeEqual, createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { assinaturaValida, lerMensagens } from './whatsapp.js';
-import { lojaAberta, MENSAGEM_LOJA_FECHADA } from './ia.js';
+import { lojaAberta, MENSAGEM_LOJA_FECHADA, comTagIa, semTagIa } from './ia.js';
 import { perguntaDoCliente } from './dados.js';
 
 const PAINEL = readFileSync(new URL('./painel.html', import.meta.url));
@@ -83,10 +83,12 @@ export function criarServidor({ dados, enviar, sugerir, baixarMidia, agora = () 
         return enviarJson(res, 200, { conversa: dados.conversa(telefone), mensagens: dados.mensagens(telefone) });
       }
       if (acao === 'enviar' && req.method === 'POST') {
-        const texto = String(JSON.parse(await lerCorpo(req)).texto ?? '').trim();
+        const corpo = JSON.parse(await lerCorpo(req));
+        const texto = semTagIa(String(corpo.texto ?? '')).trim();
         if (!texto) return enviarJson(res, 400, { erro: 'Escreva uma mensagem' });
-        await enviar(telefone, texto);
-        dados.responderComoAtendente(telefone, texto);
+        const enviado = corpo.ia === true ? comTagIa(texto) : texto; // texto feito com a sugestão da IA vai marcado
+        await enviar(telefone, enviado);
+        dados.responderComoAtendente(telefone, enviado, texto);
         return enviarJson(res, 200, { ok: true });
       }
       if (acao === 'sugerir' && req.method === 'POST') {

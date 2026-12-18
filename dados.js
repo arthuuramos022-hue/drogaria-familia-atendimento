@@ -88,12 +88,13 @@ export function abrirDados(caminho) {
       sql.tocar.run(quando, telefone);
     },
 
-    // Grava a resposta do atendente e ensina a megabrain: "o cliente perguntou isto, a equipe respondeu aquilo".
-    responderComoAtendente(telefone, texto, quando = Date.now()) {
+    // Grava a resposta como o cliente a recebeu e ensina a megabrain (sem marcações):
+    // "o cliente perguntou isto, a equipe respondeu aquilo".
+    responderComoAtendente(telefone, enviado, aprendido = enviado, quando = Date.now()) {
       const pergunta = perguntaDoCliente(historico(telefone));
-      sql.inserir.run(telefone, 'atendente', 'texto', texto, null, null, quando);
+      sql.inserir.run(telefone, 'atendente', 'texto', enviado, null, null, quando);
       sql.tocar.run(quando, telefone);
-      sql.aprender.run(pergunta, texto, quando);
+      sql.aprender.run(pergunta, aprendido, quando);
     },
 
     // Respostas da equipe para perguntas parecidas, sem repetir a mesma resposta.

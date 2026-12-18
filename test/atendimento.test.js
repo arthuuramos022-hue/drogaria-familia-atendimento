@@ -67,6 +67,25 @@ test('com a loja aberta, ninguém responde sozinho: a conversa fica aguardando o
   assert.equal(conversa.aguardando, 0);
 });
 
+test('tag [IA]: mensagem feita com a sugestão sai marcada; a megabrain e a IA veem o texto sem a tag', async (t) => {
+  const s = await subirServidor(t, brasilia(10, 0));
+  await s.webhook([{ id: 'w1', type: 'text', text: { body: 'Vocês entregam no Guará?' } }]);
+  const enviar = (corpo) => s.painel(`/api/conversas/${CLIENTE}/enviar`, { method: 'POST', body: JSON.stringify(corpo) });
+
+  await enviar({ texto: 'Entregamos sim!', ia: true });
+  await enviar({ texto: '*[IA]* Prazo médio de 20 minutos.', ia: true }); // a tag não sai dobrada
+  await enviar({ texto: '[IA] Sou eu, a Ana.', ia: false }); // sem a caixinha, ninguém finge ser a IA
+  assert.deepEqual(s.enviadas.map(([, texto]) => texto), [
+    '*[IA]* Entregamos sim!',
+    '*[IA]* Prazo médio de 20 minutos.',
+    'Sou eu, a Ana.',
+  ]);
+  assert.equal(s.dados.mensagens(CLIENTE)[1].texto, '*[IA]* Entregamos sim!', 'o painel mostra o que o cliente recebeu');
+  assert.deepEqual(s.dados.buscarNaMegabrain('entregam guará').map((e) => e.resposta), ['Entregamos sim!']);
+  assert.equal(montarMensagens(s.dados.historico(CLIENTE))[1].content, 'Entregamos sim!');
+  assert.ok(MENSAGEM_LOJA_FECHADA.startsWith('*[IA]* No momento'), 'a mensagem automática também é marcada');
+});
+
 test('megabrain: cada resposta da equipe vira exemplo para perguntas parecidas de outros clientes', async (t) => {
   const s = await subirServidor(t, brasilia(10, 0));
   await s.webhook([{ id: 'w1', type: 'text', text: { body: 'Vocês têm losartana 50mg?' } }]);

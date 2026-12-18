@@ -48,6 +48,8 @@
   form button.sugerir:hover { background: var(--marca-claro); }
   form button:disabled { opacity: .6; cursor: wait; }
   .dica { font-size: 12px; color: var(--suave); padding: 0 18px 10px; background: var(--cartao); }
+  .dica label { font-size: 13px; font-weight: 600; color: var(--texto); cursor: pointer; margin-right: 10px; }
+  .tag-ia { display: inline-block; font-size: 11px; font-weight: 700; color: #fff; background: var(--marca); border-radius: 4px; padding: 0 6px; margin-right: 6px; vertical-align: 1px; }
   .balao img { display: block; max-width: 320px; max-height: 320px; border-radius: 8px; margin-bottom: 4px; }
   .balao audio { display: block; width: 300px; margin-bottom: 4px; }
   .balao video { display: block; max-width: 360px; max-height: 320px; border-radius: 8px; margin-bottom: 4px; }
@@ -139,10 +141,16 @@
   const sugerir = el('button', { type: 'button', className: 'sugerir', textContent: 'Sugerir com IA' });
   const botao = el('button', { type: 'submit', textContent: 'Enviar' });
   const form = el('form', {}, campo, sugerir, botao);
-  const dica = el('div', { className: 'dica', textContent: 'A IA só sugere o texto. Revise e complete antes de enviar: quem responde o cliente é você.' });
+  // Marcada sozinha quando o texto vem da sugestão da IA; o cliente recebe a mensagem com "[IA]" no começo.
+  const marcarIa = el('input', { type: 'checkbox', id: 'marcar-ia' });
+  const dica = el('div', { className: 'dica' },
+    el('label', { htmlFor: 'marcar-ia' }, marcarIa, ' Enviar com a tag [IA]'),
+    'A IA só sugere o texto. Revise e complete antes de enviar: quem responde o cliente é você.',
+  );
+  const TAG_IA = '*[IA]* ';
 
   const ajustarAltura = () => { campo.style.height = 'auto'; campo.style.height = campo.scrollHeight + 2 + 'px'; };
-  campo.addEventListener('input', ajustarAltura);
+  campo.addEventListener('input', () => { ajustarAltura(); if (!campo.value.trim()) marcarIa.checked = false; });
   campo.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
 
   sugerir.addEventListener('click', async () => {
@@ -152,6 +160,7 @@
     try {
       const { texto } = await api('/api/conversas/' + aberta + '/sugerir', { method: 'POST' });
       campo.value = texto;
+      marcarIa.checked = true;
       ajustarAltura();
       campo.focus();
     } catch (erro) {
@@ -167,8 +176,9 @@
     if (!texto || botao.disabled) return;
     botao.disabled = true;
     try {
-      await api('/api/conversas/' + aberta + '/enviar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ texto }) });
+      await api('/api/conversas/' + aberta + '/enviar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ texto, ia: marcarIa.checked }) });
       campo.value = '';
+      marcarIa.checked = false;
       ajustarAltura();
       await atualizarTudo();
     } catch (erro) {
@@ -184,7 +194,7 @@
   }
 
   async function abrir(telefone) {
-    if (telefone !== aberta) { campo.value = ''; ajustarAltura(); }
+    if (telefone !== aberta) { campo.value = ''; marcarIa.checked = false; ajustarAltura(); }
     aberta = telefone;
     painel.replaceChildren(topo, caixa, form, dica);
     caixa.replaceChildren();
@@ -204,13 +214,14 @@
     topo.replaceChildren(
       el('span', { className: 'nome', textContent: nomeDe(c) }),
       el('span', { className: 'tel', textContent: '+' + c.telefone }),
-      mensagens.at(-1)?.autor === 'cliente' ? seloAguardando() : null,
+      mensagens.at(-1)?.autor === 'cliente' ? seloAguardando() : '',
     );
     // Só acrescenta as mensagens novas: redesenhar tudo pararia um áudio que está tocando.
     const novas = mensagens.filter((m) => m.id > ultimoId);
     caixa.append(...novas.map((m) => el('div', { className: 'balao ' + m.autor },
       anexo(m),
-      m.texto,
+      m.texto.startsWith(TAG_IA) ? el('span', { className: 'tag-ia', textContent: 'IA', title: 'O cliente recebeu esta mensagem com a tag [IA]' }) : null,
+      m.texto.startsWith(TAG_IA) ? m.texto.slice(TAG_IA.length) : m.texto,
       el('small', { textContent: (AUTORES[m.autor] ?? m.autor) + ' · ' + hora(m.criada_em) }),
     )));
     if (novas.length) ultimoId = novas.at(-1).id;
