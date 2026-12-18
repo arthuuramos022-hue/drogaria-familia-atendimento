@@ -1,0 +1,31 @@
+# Configuração para colocar o site no ar no Render (botão "Deploy to Render" no README).
+services:
+  - type: web
+    name: drogaria-familia-atendimento
+    runtime: node
+    plan: starter # o disco permanente só existe em planos pagos
+    buildCommand: npm ci
+    startCommand: npm start
+    disk:
+      name: dados
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DB_PATH
+        value: /var/data/dados.db
+      # Gerados pelo Render: veja os valores na aba Environment do serviço.
+      - key: PAINEL_SENHA
+        generateValue: true
+      - key: WHATSAPP_VERIFY_TOKEN
+        generateValue: true
+      # Pedidos no formulário do Render quando o site é criado.
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: WHATSAPP_TOKEN
+        sync: false
+      - key: WHATSAPP_PHONE_ID
+        sync: false
+      - key: WHATSAPP_APP_SECRET
+        sync: false

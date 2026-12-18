@@ -23,13 +23,49 @@ Cada mensagem que a equipe envia fica guardada na megabrain, junto com o que o c
 
 O painel foi feito para computador. Áudios do WhatsApp tocam no Chrome e no Edge; no Safari podem não tocar.
 
-## O que é preciso
+## Colocar no ar (passo a passo)
 
-- **WhatsApp Cloud API** (Meta for Developers): app criado, número da farmácia ligado à API, token permanente, ID do número e a chave secreta do app. Em geral, o número que vai para a API deixa de funcionar no aplicativo WhatsApp Business comum.
-- **Chave da API da Anthropic**: crie em console.anthropic.com.
-- **Servidor** com Node.js 22.13 ou mais novo, endereço com HTTPS (a Meta exige) e disco que não se apague ao reiniciar (é onde fica o `dados.db`).
+Faça na ordem. As chaves vão só no Render: nunca mande nenhuma delas por chat ou e-mail.
 
-## Instalar e ligar
+### 1. Chave da IA (Anthropic)
+
+Em [console.anthropic.com](https://console.anthropic.com), entre (ou crie a conta), coloque crédito em **Billing** e crie uma chave em **API Keys**. Guarde: ela começa com `sk-ant-`.
+
+### 2. WhatsApp oficial (Meta)
+
+1. Em [developers.facebook.com](https://developers.facebook.com), crie um app do tipo **Empresa (Business)** e adicione o produto **WhatsApp**.
+2. Em **WhatsApp > Configuração da API**, a Meta dá um **número de teste** grátis. Use ele primeiro: cadastre ali o seu celular como destinatário de teste. Anote o **ID do número de telefone** (Phone number ID).
+3. Crie um **token permanente**: em [business.facebook.com](https://business.facebook.com) > Configurações do negócio > **Usuários do sistema** > adicionar um usuário administrador > **Gerar token**, escolhendo o app e as permissões `whatsapp_business_messaging` e `whatsapp_business_management`. O token temporário da tela de configuração vence em 24 horas: não use ele.
+4. Em **Configurações do app > Básico**, copie a **Chave secreta do app** (App Secret).
+
+Os nomes dos menus da Meta mudam às vezes; se algum não bater, procure pelo nome em inglês.
+
+### 3. Servidor (Render)
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/arthuuramos022-hue/drogaria-familia-atendimento)
+
+1. Clique no botão acima e entre no Render com a sua conta do GitHub.
+2. O Render lê o arquivo `render.yaml` e pede quatro valores: `ANTHROPIC_API_KEY` (passo 1), `WHATSAPP_TOKEN` (token permanente), `WHATSAPP_PHONE_ID` (ID do número) e `WHATSAPP_APP_SECRET` (chave secreta do app).
+3. Confirme. O plano é o **Starter** com 1 GB de disco (cerca de US$ 7,25 por mês), porque o plano grátis não guarda o banco de dados entre reinícios.
+4. Quando terminar, o site fica em um endereço como `https://drogaria-familia-atendimento.onrender.com`. Na aba **Environment** do serviço estão a `PAINEL_SENHA` e o `WHATSAPP_VERIFY_TOKEN`, que o Render gerou sozinho. Você pode trocar a senha do painel ali, por uma de pelo menos 12 caracteres.
+
+### 4. Ligar o WhatsApp ao site
+
+No app da Meta, em **WhatsApp > Configuração** (Configuration):
+
+- **URL de retorno (Callback URL):** `https://SEU-ENDERECO.onrender.com/webhook`
+- **Token de verificação (Verify token):** o `WHATSAPP_VERIFY_TOKEN` da aba Environment do Render
+- Em **Campos do webhook**, assine **messages**.
+
+### 5. Testar
+
+Mande uma mensagem do seu celular para o número de teste da Meta. Ela deve aparecer no painel em poucos segundos. Responda pelo painel e confira no celular.
+
+### 6. Trocar para o número da farmácia
+
+Com tudo funcionando, adicione o número real em **WhatsApp > Configuração da API**, troque o `WHATSAPP_PHONE_ID` no Render pelo ID do número real, e a Meta pede a verificação da empresa. Atenção: em geral, o número que vai para a API oficial deixa de funcionar no aplicativo WhatsApp Business comum. Confira isso com a Meta antes de mudar.
+
+## Rodar no próprio computador (para testes)
 
 ```bash
 npm install
@@ -45,17 +81,11 @@ Preencha o `.env` e depois:
 npm start
 ```
 
-## Ligar o WhatsApp ao servidor
-
-No painel da Meta (seu app > WhatsApp > Configuração):
-
-- **URL de retorno (webhook):** `https://SEU-ENDERECO/webhook`
-- **Token de verificação:** o mesmo valor de `WHATSAPP_VERIFY_TOKEN`
-- Assine o campo **messages**.
+Precisa do Node.js 22.13 ou mais novo. Sem um endereço HTTPS público, a Meta não consegue entregar as mensagens, então assim só dá para ver o painel.
 
 ## Painel da equipe
 
-Abra `https://SEU-ENDERECO/`. O navegador pede usuário e senha: o usuário pode ser qualquer um, e a senha é a do `PAINEL_SENHA`. Funciona no celular também.
+Abra o endereço do site. O navegador pede usuário e senha: o usuário pode ser qualquer um, e a senha é a do `PAINEL_SENHA`. Feito para computador.
 
 ## Testes
 
